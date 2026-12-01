@@ -71,7 +71,7 @@ def initJobScript(name,
 def makeJobDescription(name, exe, argstring=None, 
                        stdout=None, stderr=None, log=None,
                        cpus=1, mem=8000, disk=10240, 
-                       proxy=None, jobflavour=None):
+                       proxy=None, jobflavour=None, priority=10):
     ### create a single job description txt file
     # note: exe can for example be a runnable bash script
     # note: argstring is a single string containing the arguments to exe (space-separated)
@@ -94,6 +94,8 @@ def makeJobDescription(name, exe, argstring=None,
         f.write('request_cpus = {}\n'.format(cpus))
         f.write('request_memory = {}\n'.format(mem))
         f.write('request_disk = {}\n'.format(disk))
+        # priority among the user's own jobs (default 0; higher runs first)
+        f.write('priority = {}\n'.format(priority))
         if proxy is not None: 
             f.write('x509userproxy = {}\n'.format(proxy))
             f.write('use_x509userproxy = true\n\n')

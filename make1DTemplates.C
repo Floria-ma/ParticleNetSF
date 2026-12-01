@@ -308,6 +308,7 @@ TCanvas *makeCanvasWithRatio(TH1D* hdata, std::vector<TH1D*> h1d, TString name, 
  
   // switch to upper pad
   pMain->cd();
+  //pMain->SetLogy();
 
   // upper pad axis layout
   hdata->GetXaxis()->SetLabelSize(0);
@@ -317,6 +318,8 @@ TCanvas *makeCanvasWithRatio(TH1D* hdata, std::vector<TH1D*> h1d, TString name, 
   hdata->GetYaxis()->SetLabelSize(0.05);
 
   // upper pad y-axis range
+  //if (name.Contains("pass")) { hdata->GetYaxis()->SetRangeUser(0.5,100*hdata->GetMaximum()); }
+  //else { hdata->GetYaxis()->SetRangeUser(0.5,100*hdata->GetMaximum()); }
   if (name.Contains("pass")) { hdata->GetYaxis()->SetRangeUser(0.,2*hdata->GetMaximum()); }
   else { hdata->GetYaxis()->SetRangeUser(0.,2*hdata->GetMaximum()); }
   hdata->Draw("P E0 X0");

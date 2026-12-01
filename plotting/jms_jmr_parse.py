@@ -27,7 +27,7 @@ if __name__=='__main__':
             wp = ['0.7to1.00', '0.8to1.00', '0.923to1.00']
         else:
             #wp = ['0.7to1.00', '0.8to1.00', '0.923to1.00']
-            wp = ['0.58to0.78', '0.78to0.93', '0.93to1.00']
+            wp = ['0.58to0.8', '0.8to0.9', '0.9to1.00']
         # alternatively, take the score ranges from the json file (as in the run scripts)
         if args.working_points is not None:
             with open(args.working_points, 'r') as f:
