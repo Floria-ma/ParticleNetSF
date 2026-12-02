@@ -25,6 +25,15 @@ def format_wp(wp):
     return f'{wp}'
 
 
+def wp_to_float(wp):
+    '''
+    Convert a working point value to a float,
+    also accepting the 'p' notation used in histogram names (e.g. '0p75').
+    '''
+    if isinstance(wp, str): return float(wp.replace('p', '.'))
+    return float(wp)
+
+
 def get_wp_ranges(wps, mode='exclusive'):
     '''
     Convert the working point definitions for a single year into score ranges.
@@ -65,7 +74,7 @@ def get_wp_ranges(wps, mode='exclusive'):
         else: thresholds[label] = value
 
     # turn the single thresholds into ranges
-    ordered = sorted(thresholds.keys(), key=lambda label: float(thresholds[label]))
+    ordered = sorted(thresholds.keys(), key=lambda label: wp_to_float(thresholds[label]))
     for idx, label in enumerate(ordered):
         wpmin = thresholds[label]
         if mode == 'exclusive' and idx < len(ordered)-1: wpmax = thresholds[ordered[idx+1]]
@@ -74,7 +83,7 @@ def get_wp_ranges(wps, mode='exclusive'):
 
     # format and order by increasing lower edge
     res = [(label, format_wp(wpmin), format_wp(wpmax)) for label, (wpmin, wpmax) in ranges.items()]
-    res.sort(key=lambda item: float(item[1]))
+    res.sort(key=lambda item: wp_to_float(item[1]))
     return res
 
 
