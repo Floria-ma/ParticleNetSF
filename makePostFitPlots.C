@@ -34,8 +34,17 @@ void makePostFitPlots(TString era, TString sample,
   conf::configuration(sample);
   
   if (sample == "tt1l"){
+      // get the x-axis binning from the templates used in the fit
+      // (combine stores the shapes as a function of the bin index only)
+      TString templateFile = outputDir+"/part_zbb_"+wpmin+"to"+wpmax+"_"+era+"_"+binname+"_templates_p.root";
+      TFile *f_t = TFile::Open(templateFile, "READONLY");
+      TH1 *h_t = (TH1*)f_t->Get("data_obs");
+      float xmin = h_t->GetXaxis()->GetXmin();
+      float xmax = h_t->GetXaxis()->GetXmax();
+      int nbins = h_t->GetNbinsX();
+      f_t->Close();
 	  makeDataMCPlotFromCombine(outputDir, era, wpmin, wpmax, binname, passOrFail,
-            conf::minX, conf::maxX, conf::binsX, "m_{ParTresonance} [GeV]", false, sample);
+            xmin, xmax, nbins, "m_{X2p} [GeV]", false, sample);
   }
   else{
       TString msg = "Sample " + sample + " not recognized.";
@@ -62,15 +71,15 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
   conf::configuration(sample);
 
   // parse default x-axis name
-  if (xaxisname == "mass") { xaxisname = "m_{ParTresonance} [GeV]"; }
+  if (xaxisname == "mass") { xaxisname = "m_{X2p} [GeV]"; }
 
   // make output directory
   const int dir_err = system("mkdir -p "+(TString)workdir+"/plots_postfit");
   if (-1 == dir_err) { printf("Error creating directory!n"); exit(1); } 
 
   // read input file
-  TString algolabel = "particlenet";
-  TString fullname = algolabel + "_" + sample + "_" + wpmin + "to" + wpmax + "_" +era + "_" +name;
+  TString algolabel = "part";
+  TString fullname = algolabel + "_zbb_" + wpmin + "to" + wpmax + "_" +era + "_" +name;
   TString fdiag_ = workdir+"/fitdir/fitDiagnostics_" + fullname + ".root";
   std::cout << "INFO in makeDataMCPlotsFromCombine: reading input file " << fdiag_ << std::endl;
   TFile *fdiag = TFile::Open(fdiag_, "READONLY");
@@ -105,7 +114,7 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
       std::cout << "  - " << h_prefit_name << " (prefit)" << std::endl;
       TH1F *h_prefit_ = (TH1F*)fdiag->Get(h_prefit_name);
       h_prefit_->SetName("h_pre_"+name+"_"+process+"_"+passOrFail+"_");
-      TH1F *h_prefit__ = rescaleXaxis(h_prefit_,conf::minX,conf::maxX);
+      TH1F *h_prefit__ = rescaleXaxis(h_prefit_,xmin,xmax);
       h_prefit_->SetName("h_pre_"+name+"_"+process+"_"+passOrFail);
       h_prefit__->SetLineColor(colors.at(process));
       h_prefit__->SetLineStyle(2);
@@ -118,7 +127,7 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
       std::cout << "  - " << h_postfit_name << " (postfit)" << std::endl;
       TH1F *h_postfit_ = (TH1F*)fdiag->Get(h_postfit_name);
       h_postfit_->SetName("h_post_"+name+"_"+process+"_"+passOrFail+"_");
-      TH1F *h_postfit__ = rescaleXaxis(h_postfit_,conf::minX,conf::maxX);
+      TH1F *h_postfit__ = rescaleXaxis(h_postfit_,xmin,xmax);
       h_postfit_->SetName("h_post_"+name+"_"+process+"_"+passOrFail);
       h_postfit__->SetLineColor(colors.at(process));
       h_postfit__->SetLineStyle(1);
@@ -132,7 +141,7 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
   std::cout << "  - " << h_data_name << " (data)" << std::endl;
   TGraphAsymmErrors *h_data = (TGraphAsymmErrors*)fdiag->Get(h_data_name);
   h_data->SetName("h_data_"+name+"_"+passOrFail);
-  rescaleXaxis(h_data, conf::minX, (conf::maxX-conf::minX)/(float)conf::binsX);
+  rescaleXaxis(h_data, xmin, (xmax-xmin)/(float)nbins);
   h_data->SetLineColor(1); h_data->SetLineWidth(3); 
   h_data->SetMarkerColor(1); h_data->SetMarkerStyle(20); h_data->SetMarkerSize(1.2); 
 
@@ -149,6 +158,10 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
   h_r_band->SetFillStyle(3345);
   h_r_band->SetLineColor(kGray+2);
   h_r_band->SetMarkerSize(0);
+  // note: if the fit covariance matrix is not valid, combine stores zero post-fit uncertainties;
+  //       in that case the band is meaningless, so it is not drawn.
+  bool drawBand = (h_postfit[numOfMC-1]->GetBinError(h_postfit[numOfMC-1]->GetMaximumBin()) > 0);
+  if (!drawBand) { std::cout << "WARNING in makeDataMCPlotsFromCombine: post-fit uncertainties are zero (invalid fit covariance?), not drawing the uncertainty band." << std::endl; }
 
   // make legend (upper panel)
   TLegend* leg = new TLegend(0.50, 0.65, 0.94, 0.89);
@@ -170,7 +183,7 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
   leg_ratio->SetTextFont(42);
   leg_ratio->AddEntry(h_r_prefit, "Data / pre-fit", "L");
   leg_ratio->AddEntry(h_r_postfit, "Data / post-fit", "PE");
-  leg_ratio->AddEntry(h_r_band, "Post-fit unc.", "F");
+  if (drawBand) leg_ratio->AddEntry(h_r_band, "Post-fit unc.", "F");
 
   // write CMS name
   TPaveText *pt_cms = new TPaveText(0.17, 0.82, 0.6, 0.9, "NDC");
@@ -278,7 +291,7 @@ void makeDataMCPlotFromCombine(TString workdir, TString era,
 
   // draw all elements of lower pad in correct order
   h_r_postfit->Draw("AXIS");
-  h_r_band->Draw("E2 sames");
+  if (drawBand) h_r_band->Draw("E2 sames");
   line->Draw("sames");
   h_r_prefit->Draw("HIST sames");
   h_r_postfit->Draw("P E0 sames");

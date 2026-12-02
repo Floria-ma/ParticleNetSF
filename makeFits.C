@@ -58,6 +58,7 @@ void makeOneFit(std::string workdir, std::string era, std::string category,
   std::string pos;
   if( category=="top" ){ pos = "tp3,tp2,tp1"; }
   else if( category=="w" ){ pos = "tp2,tp3,tp1"; }
+  else if( category=="zbb" ){ pos = "zbb"; }
   else{
       std::string msg = "ERROR in makeOneFit: category " + category + " not recognized.";
       throw std::runtime_error(msg);
@@ -65,8 +66,8 @@ void makeOneFit(std::string workdir, std::string era, std::string category,
 
   // set path to datacard, workspace, and output name
   std::string fitdir = workdir + "/fitdir";
-  std::string algolabel = "particlenet";
-  std::string fullname = algolabel + "_tt1l_" + wpmin + "to" + wpmax + "_" + era + "_" + binname;
+  std::string algolabel = "part";
+  std::string fullname = algolabel + "_zbb_" + wpmin + "to" + wpmax + "_" + era + "_" + binname;
   std::string datacard = fitdir + "/datacard_" + fullname + ".txt";
   std::string workspace = fitdir + "/datacard_" + fullname + ".root";
 
@@ -81,10 +82,10 @@ void makeOneFit(std::string workdir, std::string era, std::string category,
 
   // make other commandsi
   std::string multidimfit = "combine -M MultiDimFit -m 125 -n _" + fullname + " "
-      + workspace + " --algo=singles --robustFit 1 --cminDefaultMinimizerStrategy 0 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3:tp3jmr=0,3:tp3jms=-3,3";
+      + workspace + " --algo=singles --robustFit 1 --cminDefaultMinimizerStrategy 0 --cminDefaultMinimizerTolerance 5. --setParameterRanges zbbjms=-3,3:zbbjmr=0,3";
   
   std::string fitdiagnostics = "combine -M FitDiagnostics -m 125 -n _" + fullname + " "
-      + workspace + " --saveShapes --robustFit 1 --saveWithUncertainties --cminDefaultMinimizerStrategy 0 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3:tp3jmr=0,3:tp3jms=-3,3";
+      + workspace + " --saveShapes --robustFit 1 --robustHesse 1 --saveWithUncertainties --cminDefaultMinimizerStrategy 0 --cminDefaultMinimizerTolerance 5. --setParameterRanges zbbjms=-3,3:zbbjmr=0,3";
   
   //std::string multidimfit = "combine -M MultiDimFit -m 125 -n _" + fullname + " "
   //    + workspace + " --algo=singles --robustFit 1 --cminDefaultMinimizerStrategy 0 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3";
@@ -117,11 +118,11 @@ void makeOneFit(std::string workdir, std::string era, std::string category,
 
   // make impacts commands
   std::string impacts_1 = "combineTool.py -M Impacts -n " + fullname + " -d " + workspace + " -m 125 --doInitialFit"
-    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3:tp3jmr=0,3:tp3jms=-3,3 --exclude 'rgx{prop.*}'";
+    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges zbbjms=-3,3:zbbjmr=0,3 --exclude 'rgx{prop.*}'";
   std::string impacts_2 = "combineTool.py -M Impacts -n " + fullname + " -d " + workspace + " -m 125 --doFits"
-    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3:tp3jmr=0,3:tp3jms=-3,3 --exclude 'rgx{prop.*}' --parallel 60";
+    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges zbbjms=-3,3:zbbjmr=0,3 --exclude 'rgx{prop.*}' --parallel 60";
   std::string impacts_3 = "combineTool.py -M Impacts -n " + fullname + " -d " + workspace + " -m 125 -o impacts_" + fullname + ".json"
-    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3:tp3jmr=0,3:tp3jms=-3,3 --exclude 'rgx{prop.*}'";
+    + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges zbbjms=-3,3:zbbjmr=0,3 --exclude 'rgx{prop.*}'";
   
   //std::string impacts_1 = "combineTool.py -M Impacts -n " + fullname + " -d " + workspace + " -m 125 --doInitialFit"
   //  + " --cminDefaultMinimizerStrategy 0 --robustFit 1 --cminDefaultMinimizerTolerance 5. --setParameterRanges tp2jms=-3,3:tp2jmr=0,3:tp1jmr=0,3:tp1jms=-3,3 --exclude 'rgx{prop.*}'";
